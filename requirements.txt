@@ -1,0 +1,7 @@
+transformers
+torch
+openai-whisper
+tensorflow
+ultralytics
+opencv-python
+ollama
