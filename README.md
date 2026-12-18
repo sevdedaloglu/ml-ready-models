@@ -1,54 +1,85 @@
-# Hazır ML Modelleriyle Uygulamalar
+# Applications with Ready-Made ML Models
 
-Bu repoda hazır (önceden eğitilmiş) modeller kullanılarak 4 farklı veri türü ve bir LLM için küçük uygulamalar yer alır. Model eğitimi yapılmamıştır, sadece inference.
+Author: Daloğlu Sevde, group 11-413a
 
-| Görev | Dosya | Model | Framework |
+This repository contains small applications built with ready-made (pre-trained) models for four content types plus a locally deployed LLM. No model was trained or fine-tuned; the project only runs inference, and everything runs locally on the CPU.
+
+| Task | File | Model | Framework |
 |---|---|---|---|
-| Metin: duygu analizi | `text_sentiment.py` | DistilBERT (SST-2) | Hugging Face |
-| Ses: konuşmadan yazıya | `audio_stt.py` | Whisper (base) | PyTorch / OpenAI Whisper |
-| Görüntü: sınıflandırma | `image_classify.py` | MobileNetV2 (ImageNet) | TensorFlow / Keras |
-| Video: nesne tespiti | `video_detect.py` | YOLOv8n | Ultralytics (PyTorch) |
-| LLM (yerel) | `llm_chat.py` | Llama 3.2 3B | Ollama |
+| Text: sentiment analysis | `text_sentiment.py` | DistilBERT (SST-2) | Hugging Face Transformers |
+| Audio: speech-to-text | `audio_stt.py` | Whisper (base) | OpenAI Whisper (PyTorch) |
+| Image: classification | `image_classify.py` | MobileNetV2 (ImageNet) | TensorFlow / Keras |
+| Video: object detection | `video_detect.py` | YOLOv8n (COCO) | Ultralytics (PyTorch) |
+| LLM (local) | `llm_chat.py` | Llama 3.2 3B | Ollama |
 
-## Kurulum
+## Setup
+
 ```
 pip install -r requirements.txt
 ```
-Ek olarak: ffmpeg (ses için) ve Ollama (LLM için) kurulmalı. LLM modeli: `ollama pull llama3.2:3b`
 
-## Çalıştırma
+You also need ffmpeg (for audio) and Ollama (for the LLM). Pull the LLM with:
+
+```
+ollama pull llama3.2:3b
+```
+
+## Usage
+
 ```
 python text_sentiment.py
 python audio_stt.py test.mp3
 python image_classify.py test.jpg
 python video_detect.py test.mp4
 python llm_chat.py
+python benchmark.py
 ```
 
-## 1. Metin: duygu analizi
-- **Problem:** Verilen cümlenin pozitif mi negatif mi olduğunu bulmak.
-- **Girdi/Çıktı:** Metin -> etiket (POSITIVE/NEGATIVE) ve güven skoru.
-- **Örnek çıktı:** _(ekran görüntüsü ekle)_
+`test.mp3`, `test.jpg` and `test.mp4` are the sample inputs included in this repository. `benchmark.py` runs all tasks and prints timing, memory use and hardware info.
 
-## 2. Ses: konuşmadan yazıya
-- **Problem:** Ses kaydındaki konuşmayı metne çevirmek.
-- **Girdi/Çıktı:** mp3 dosyası -> metin.
-- **Örnek çıktı:** _(ekran görüntüsü ekle)_
+## Results (16 GB RAM, CPU only)
 
-## 3. Görüntü: sınıflandırma
-- **Problem:** Fotoğraftaki nesneyi tanımak.
-- **Girdi/Çıktı:** jpg dosyası -> en olası 3 sınıf ve olasılıkları.
-- **Örnek çıktı:** _(ekran görüntüsü ekle)_
+### 1. Text: sentiment analysis
+Input: four English sentences. Output: label and score.
 
-## 4. Video: nesne tespiti
-- **Problem:** Videodaki nesneleri bulup kutu içine almak.
-- **Girdi/Çıktı:** mp4 dosyası -> işaretli video ve nesne sayıları.
-- **Örnek çıktı:** _(ekran görüntüsü ekle)_
+| Sentence | Output | Score |
+|---|---|---|
+| I love this! | POSITIVE | 1.00 |
+| This is terrible. | NEGATIVE | 1.00 |
+| The movie was okay, nothing special. | NEGATIVE | 0.99 |
+| The service was fast and the staff were very friendly. | POSITIVE | 1.00 |
 
-## 5. LLM
-- **Problem:** Yerelde çalışan bir dil modeliyle sohbet.
-- **Çalıştırma:** Ollama üzerinden, internet/üçüncü taraf sunucu gerekmez.
-- **Örnek çıktı:** _(ekran görüntüsü ekle)_
+Total time for the four sentences: 2.1 s. The model has no neutral class, so the neutral sentence leaned negative.
 
-## Metrikler
-_(Rapordaki metrik bölümünü buraya özetle: accuracy, WER, mAP, süre, RAM/GPU kullanımı)_
+### 2. Audio: speech-to-text
+Input: a 5-second Turkish recording. Output: "Merhaba, bu bir deneme kaydıdır." (matches what was spoken). Transcription time: 1.4 s.
+
+### 3. Image: classification
+Input: a photo of a coffee mug. Top-3 output:
+
+| Rank | Class | Probability |
+|---|---|---|
+| 1 | coffee_mug | 0.84 |
+| 2 | cup | 0.11 |
+| 3 | pitcher | 0.03 |
+
+Prediction time: 0.7 s.
+
+### 4. Video: object detection
+Input: a 5-second video (a computer, a chair and a person). Detections summed over all frames:
+
+| Object | Detections |
+|---|---|
+| person | 125 |
+| chair | 48 |
+| laptop | 32 |
+| bottle | 15 |
+
+These are per-frame detection counts, not the number of distinct objects. Processing time: 3.8 s. The annotated video is written to `runs/detect/`.
+
+### 5. LLM
+Llama 3.2 3B runs locally through Ollama. Replies took about 2-6 seconds. It answers English well, but its Turkish output is weak and sometimes mixes in English words.
+
+## Reports
+
+The full reports are in `report_en.docx` (English) and `rapor.docx` (Turkish). They cover the library advantages, how each model works and why it was chosen, data structures, quality metrics and implementation notes.
